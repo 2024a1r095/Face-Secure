@@ -1,11 +1,36 @@
 """FaceSecure Dashboard.  Run with:  streamlit run dashboard.py"""
 import os
 import glob
+import hmac
 import pandas as pd
 import streamlit as st
 import config
 
 st.set_page_config(page_title="FaceSecure Dashboard", page_icon="🛡️", layout="wide")
+
+
+def check_password():
+    """Require password when DASHBOARD_PASSWORD env var is set."""
+    expected = config.DASHBOARD_PASSWORD
+    if not expected:
+        return True
+    if st.session_state.get("auth_ok"):
+        return True
+
+    st.title("🛡️ FaceSecure Dashboard")
+    pwd = st.text_input("Enter dashboard password", type="password")
+    if pwd:
+        if hmac.compare_digest(pwd, expected):
+            st.session_state["auth_ok"] = True
+            st.rerun()
+        else:
+            st.error("Incorrect password.")
+    return False
+
+
+if not check_password():
+    st.stop()
+
 st.title("🛡️ FaceSecure Dashboard")
 st.caption("Live view of entry logs, alerts and unknown-face snapshots")
 

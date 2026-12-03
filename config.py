@@ -39,3 +39,6 @@ EMAIL_ENABLED = (
     os.getenv("EMAIL_ENABLED", "false").strip().lower() in {"1", "true", "yes", "on"}
     and bool(EMAIL_SENDER and EMAIL_APP_PASSWORD and EMAIL_RECEIVER)
 )
+
+# ---- Dashboard security (optional, recommended when exposing remotely) ----
+DASHBOARD_PASSWORD = os.getenv("DASHBOARD_PASSWORD", "")

@@ -13,6 +13,17 @@ Uses OpenCV's YuNet (face detection) + SFace (face recognition). No dlib / cmake
     python encode.py
     python main.py
 
+Or launch both the camera system and dashboard locally with `run_all.bat`.
+
+## Free Remote Dashboard Access (Cloudflare Quick Tunnel)
+To view the dashboard from your phone or another device over HTTPS for free:
+
+1. Install Cloudflare Tunnel once:
+       winget install --id Cloudflare.cloudflared -e
+2. (Recommended) Set a dashboard password before exposing the public URL:
+       $env:DASHBOARD_PASSWORD = "your-strong-password"
+3. Start everything with `run_remote.bat` (or run `cloudflared tunnel --url http://localhost:8501` in another terminal) and open the printed `https://*.trycloudflare.com` URL.
+
 ## Telegram alerts
 Create a bot with @BotFather and get your chat ID from @userinfobot. Set these
 environment variables in PowerShell before starting the application:
