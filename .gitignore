@@ -1,0 +1,14 @@
+__pycache__/
+*.py[cod]
+venv/
+.env
+.env.*
+models/**
+!models/.keep
+known_faces/**
+!known_faces/.keep
+snapshots/**
+!snapshots/.keep
+logs/**
+!logs/.keep
+encodings.pickle
