@@ -17,4 +17,4 @@ if errorlevel 1 (
 call venv\Scripts\activate
 start "FaceSecure Dashboard" cmd /k "venv\Scripts\python -m streamlit run dashboard.py --server.headless true"
 start "FaceSecure Tunnel (Copy trycloudflare.com URL)" cmd /k ""%CLOUDFLARED_CMD%" tunnel --url http://localhost:8501"
-python main.py
+venv\Scripts\python main.py
