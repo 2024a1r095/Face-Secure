@@ -25,12 +25,14 @@ To view the dashboard from your phone or another device over HTTPS for free:
 3. Start everything with `run_remote.bat` (or run `cloudflared tunnel --url http://localhost:8501` in another terminal) and open the printed `https://*.trycloudflare.com` URL.
 
 ## Telegram alerts
-Create a bot with @BotFather and get your chat ID from @userinfobot. Set these
-environment variables in PowerShell before starting the application:
+Create a bot with @BotFather and get your chat ID from @userinfobot. Copy
+`.env.example` to `.env` (which is ignored by Git) and fill in your values:
 
-    $env:TELEGRAM_BOT_TOKEN = "your-bot-token"
-    $env:TELEGRAM_CHAT_ID = "your-chat-id"
-    $env:TELEGRAM_ENABLED = "true"
+    TELEGRAM_BOT_TOKEN=your-bot-token
+    TELEGRAM_CHAT_ID=your-chat-id
+    TELEGRAM_ENABLED=true
+
+Or set those environment variables in PowerShell before starting the app.
 
 Never put credentials in `config.py` or commit them. Telegram alerts are disabled
 unless credentials are set and `TELEGRAM_ENABLED` is true. Email alerts can

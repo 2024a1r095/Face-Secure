@@ -1,6 +1,27 @@
 # ---------- FaceSecure configuration (Python 3.14 / OpenCV version) ----------
 import os
 
+
+def _load_dotenv():
+    """Load key=value pairs from a local .env file without overwriting shell env vars."""
+    env_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), ".env")
+    if not os.path.exists(env_path):
+        return
+    with open(env_path, encoding="utf-8") as f:
+        for raw in f:
+            line = raw.strip()
+            if not line or line.startswith("#") or "=" not in line:
+                continue
+            key, val = line.split("=", 1)
+            key, val = key.strip(), val.strip()
+            if len(val) >= 2 and val[0] == val[-1] and val[0] in ('"', "'"):
+                val = val[1:-1]
+            if key and key not in os.environ:
+                os.environ[key] = val
+
+
+_load_dotenv()
+
 YUNET_MODEL = "models/face_detection_yunet_2023mar.onnx"
 SFACE_MODEL = "models/face_recognition_sface_2021dec.onnx"
 
