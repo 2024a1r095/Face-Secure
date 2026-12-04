@@ -25,8 +25,11 @@ def load_assets():
     return create_detector(), create_recognizer(), known_emb, data["names"]
 
 
-detector, recognizer, known, names = load_assets()
+with st.spinner("Loading YuNet & SFace models..."):
+    detector, recognizer, known, names = load_assets()
+
 os.makedirs(config.SNAPSHOT_DIR, exist_ok=True)
+st.success(f"Models loaded ({len(names)} registered embeddings).")
 
 
 class FaceSecureProcessor:
@@ -92,9 +95,11 @@ class FaceSecureProcessor:
         return av.VideoFrame.from_ndarray(img, format="bgr24")
 
 
+st.subheader("Live Webcam Stream")
 webrtc_streamer(
     key="facesecure-live",
     mode=WebRtcMode.SENDRECV,
+    rtc_configuration={"iceServers": [{"urls": ["stun:stun.l.google.com:19302"]}]},
     video_processor_factory=FaceSecureProcessor,
     media_stream_constraints={"video": True, "audio": False},
     async_processing=True,
