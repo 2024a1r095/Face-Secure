@@ -1,108 +1,54 @@
+import os
 import time
 import cv2
-import config
+
+
+def _find_cascade(filename):
+    if hasattr(cv2, "data") and hasattr(cv2.data, "haarcascades"):
+        candidate = os.path.join(cv2.data.haarcascades, filename)
+        if os.path.exists(candidate):
+            return candidate
+    cv2_dir = os.path.dirname(cv2.__file__)
+    for root, _, files in os.walk(cv2_dir):
+        if filename in files:
+            return os.path.join(root, filename)
+    return ""
 
 
 class LivenessDetector:
-    """
-    Pure-OpenCV blink liveness detector (Python 3.14 compatible, no mediapipe needed).
-    Uses OpenCV's built-in Haar face + eye-with-glasses cascades to detect
-    an Open -> Closed -> Open blink transition inside the detected face region.
-    """
+    def __init__(self, timeout=5.0):
+        self.timeout = timeout
+        face_xml = _find_cascade("haarcascade_frontalface_default.xml")
+        eye_xml = _find_cascade("haarcascade_eye_tree_eyeglasses.xml")
+        if not eye_xml:
+            eye_xml = _find_cascade("haarcascade_eye.xml")
 
-    def __init__(self):
-        haar_dir = cv2.data.haarcascades
-        self.face_cascade = cv2.CascadeClassifier(
-            haar_dir + "haarcascade_frontalface_default.xml"
-        )
-        self.eye_cascade = cv2.CascadeClassifier(
-            haar_dir + "haarcascade_eye_tree_eyeglasses.xml"
-        )
+        self.face_cascade = cv2.CascadeClassifier(face_xml) if face_xml else None
+        self.eye_cascade = cv2.CascadeClassifier(eye_xml) if eye_xml else None
         self.reset()
 
     def reset(self):
-        self.closed_frames = 0
-        self.total_blinks = 0
-        self.verified = False
+        self.current_name = None
         self.start_time = None
-        self.active_name = None
-        self.had_open_eyes = False
+        self.eyes_seen_open = False
+        self.blink_detected = False
 
-    def update(self, rgb_frame, candidate_name):
-        """
-        Returns dict:
-          status: 'verified' | 'pending' | 'spoof'
-          blinks: int
-          ear: float (1.0 = eyes open, 0.0 = eyes closed)
-          remaining: float
-        """
+    def update(self, rgb_frame, name):
         now = time.time()
-        if self.active_name != candidate_name:
-            self.reset()
-            self.active_name = candidate_name
+        if name != self.current_name:
+            self.current_name = name
             self.start_time = now
+            self.eyes_seen_open = False
+            self.blink_detected = False
 
-        if self.verified:
-            return {
-                "status": "verified",
-                "blinks": self.total_blinks,
-                "ear": 1.0,
-                "remaining": 0.0,
-            }
+        if self.blink_detected:
+            return {"status": "verified", "remaining": 0.0}
 
         gray = cv2.cvtColor(rgb_frame, cv2.COLOR_RGB2GRAY)
-        gray = cv2.equalizeHist(gray)
+        eyes_open_now = False
 
-        faces = self.face_cascade.detectMultiScale(
-            gray, scaleFactor=1.1, minNeighbors=5, minSize=(80, 80)
-        )
-
-        eyes_open = False
-        if len(faces) > 0:
-            # Take largest detected face
-            x, y, w, h = max(faces, key=lambda b: b[2] * b[3])
-            # Restrict search to the upper half of the face (eye band)
-            eye_roi = gray[y : y + int(h * 0.55), x : x + w]
-            eyes = self.eye_cascade.detectMultiScale(
-                eye_roi, scaleFactor=1.1, minNeighbors=4, minSize=(20, 20)
-            )
-            eyes_open = len(eyes) >= 1
-
-        if eyes_open:
-            if self.had_open_eyes and self.closed_frames >= config.BLINK_CONSEC_FRAMES:
-                self.total_blinks += 1
-            self.closed_frames = 0
-            self.had_open_eyes = True
-            eye_score = 1.0
-        else:
-            if self.had_open_eyes:
-                self.closed_frames += 1
-            eye_score = 0.0
-
-        if self.total_blinks >= config.REQUIRED_BLINKS:
-            self.verified = True
-            return {
-                "status": "verified",
-                "blinks": self.total_blinks,
-                "ear": eye_score,
-                "remaining": 0.0,
-            }
-
-        elapsed = now - self.start_time
-        if elapsed > config.LIVENESS_TIMEOUT_SEC:
-            return {
-                "status": "spoof",
-                "blinks": self.total_blinks,
-                "ear": eye_score,
-                "remaining": 0.0,
-            }
-
-        return {
-            "status": "pending",
-            "blinks": self.total_blinks,
-            "ear": eye_score,
-            "remaining": max(0.0, config.LIVENESS_TIMEOUT_SEC - elapsed),
-        }
-
-    def close(self):
-        pass
+        if self.face_cascade is not None and not self.face_cascade.empty():
+            faces = self.face_cascade.detectMultiScale(gray, 1.2, 5)
+            for (x, y, w, h) in faces:
+                upper_face = gray[y : y + int(h * 0.6), x : x + w]
+                if self.eye_cascade is
