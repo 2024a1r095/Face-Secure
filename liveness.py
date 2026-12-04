@@ -4,8 +4,9 @@ import cv2
 
 
 def _find_cascade(filename):
-    if hasattr(cv2, "data") and hasattr(cv2.data, "haarcascades"):
-        candidate = os.path.join(cv2.data.haarcascades, filename)
+    if hasattr(cv2, "data"):
+        hdir = getattr(cv2.data, "haarcascades", "")
+        candidate = os.path.join(hdir, filename)
         if os.path.exists(candidate):
             return candidate
     cv2_dir = os.path.dirname(cv2.__file__)
@@ -50,5 +51,4 @@ class LivenessDetector:
         if self.face_cascade is not None and not self.face_cascade.empty():
             faces = self.face_cascade.detectMultiScale(gray, 1.2, 5)
             for (x, y, w, h) in faces:
-                upper_face = gray[y : y + int(h * 0.6), x : x + w]
-                if self.eye_cascade is
+                y2 = y + int(h * 0.6
