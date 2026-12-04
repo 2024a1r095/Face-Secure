@@ -16,8 +16,10 @@ st.title("FaceSecure: Face Recognition & Blink Liveness")
 status_box = st.empty()
 
 # 1. Auto-download .onnx models if missing on Streamlit Cloud
-if not os.path.exists("models/face_recognition_sface_2021dec.onnx") or not os.path.exists("models/face_detection_yunet_2023mar.onnx"):
-    status_box.info("Step 1/3: Downloading YuNet & SFace models (first boot only)...")
+yunet_path = "models/face_detection_yunet_2023mar.onnx"
+sface_path = "models/face_recognition_sface_2021dec.onnx"
+if not os.path.exists(yunet_path) or not os.path.exists(sface_path):
+    status_box.info("Step 1/3: Downloading YuNet & SFace models...")
     subprocess.run([sys.executable, "download_models.py"], check=True)
 
 from common import create_detector, create_recognizer, detect_faces, embed
@@ -32,9 +34,11 @@ names = data["names"]
 
 status_box.info("Step 3/3: Loading models into memory...")
 
+
 @st.cache_resource
 def load_models():
     return create_detector(), create_recognizer()
+
 
 detector, recognizer = load_models()
 os.makedirs(config.SNAPSHOT_DIR, exist_ok=True)
@@ -69,9 +73,28 @@ if cam_file is not None:
 
             box = face[:4].astype(int)
             now = time.time()
+            ts = datetime.now().strftime("%Y%m%d_%H%M%S")
 
             if name == "Unknown":
                 st.session_state.liveness.reset()
-                color, label = (0, 0, 255), f"Unknown {score:.2f}"
+                color = (0, 0, 255)
+                label = f"Unknown {score:.2f}"
                 if now - st.session_state.last_alert > config.ALERT_COOLDOWN:
-                    path = os.path.join(config.SNAPSHOT_DIR, f"unknown_{datetime.now():%Y%
+                    path = os.path.join(config.SNAPSHOT_DIR, f"unknown_{ts}.jpg")
+                    cv2.imwrite(path, img)
+                    threading.Thread(target=send_alert, args=(path,), daemon=True).start()
+                    st.session_state.last_alert = now
+            else:
+                info = st.session_state.liveness.update(rgb_frame, name)
+                state = info["status"]
+                if state == "verified":
+                    color = (0, 200, 0)
+                    label = f"{name} {score:.2f} [VERIFIED]"
+                elif state == "spoof":
+                    color = (0, 0, 255)
+                    label = f"{name} [SPOOF ALERT]"
+                    if now - st.session_state.last_alert > config.ALERT_COOLDOWN:
+                        path = os.path.join(config.SNAPSHOT_DIR, f"spoof_{name}_{ts}.jpg")
+                        cv2.imwrite(path, img)
+                        threading.Thread(target=send_alert, args=(path,), daemon=True).start()
+                        st.session_state
